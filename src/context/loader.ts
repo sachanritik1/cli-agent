@@ -12,7 +12,9 @@ interface LoadContextInput {
   logger: LogLike;
 }
 
-export async function loadContext(input: LoadContextInput): Promise<ContextBundle> {
+export async function loadContext(
+  input: LoadContextInput,
+): Promise<ContextBundle> {
   const moduleSlug = slugifyModuleName(input.moduleName);
   const docsRoot = join(input.projectRoot, "docs");
 
@@ -31,7 +33,11 @@ export async function loadContext(input: LoadContextInput): Promise<ContextBundl
     join(docsRoot, "guidelines", "tests.md"),
   ];
 
-  const specFiles = await loadFirstExisting(specCandidates, input.projectRoot, DEFAULT_MAX_FILE_BYTES);
+  const specFiles = await loadFirstExisting(
+    specCandidates,
+    input.projectRoot,
+    DEFAULT_MAX_FILE_BYTES,
+  );
   const guidelineFiles = await loadFirstExisting(
     guidelineCandidates,
     input.projectRoot,
@@ -77,7 +83,9 @@ async function loadFirstExisting(
       let content = await readFile(path, "utf8");
       let truncated = false;
       if (Buffer.byteLength(content, "utf8") > maxBytesPerFile) {
-        content = Buffer.from(content, "utf8").subarray(0, maxBytesPerFile).toString("utf8");
+        content = Buffer.from(content, "utf8")
+          .subarray(0, maxBytesPerFile)
+          .toString("utf8");
         truncated = true;
       }
 
@@ -96,7 +104,9 @@ async function loadFirstExisting(
   return [];
 }
 
-async function detectTestFramework(projectRoot: string): Promise<"jest" | "vitest" | "unknown"> {
+async function detectTestFramework(
+  projectRoot: string,
+): Promise<"jest" | "vitest" | "unknown"> {
   try {
     const pkgRaw = await readFile(join(projectRoot, "package.json"), "utf8");
     const pkg = JSON.parse(pkgRaw) as {

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import type { LogLike, ProcessSessionConfig, RunnerOutput } from "../types/index.js";
+import type {
+  LogLike,
+  ProcessSessionConfig,
+  RunnerOutput,
+} from "../types/index.js";
 import { checkCliInstalled } from "../utils/process.js";
 import { runSessionRequest } from "./sessionManager.js";
 

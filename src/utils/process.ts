@@ -1,6 +1,9 @@
 import { spawn } from "node:child_process";
 
-export async function checkCliInstalled(command: string, timeoutMs = 3000): Promise<boolean> {
+export async function checkCliInstalled(
+  command: string,
+  timeoutMs = 3000,
+): Promise<boolean> {
   return new Promise<boolean>((resolve) => {
     const child = spawn(command, ["--version"], {
       stdio: ["ignore", "pipe", "pipe"],
@@ -25,7 +28,11 @@ export async function checkCliInstalled(command: string, timeoutMs = 3000): Prom
   });
 }
 
-export function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+export function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  message: string,
+): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeoutPromise = new Promise<T>((_, reject) => {
     timer = setTimeout(() => {

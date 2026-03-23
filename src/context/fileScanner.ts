@@ -2,7 +2,14 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { ContextFile } from "../types/index.js";
 
-const ALLOWED_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+const ALLOWED_EXTENSIONS = new Set([
+  ".ts",
+  ".tsx",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+]);
 
 interface ScannerInput {
   rootDir: string;
@@ -12,7 +19,9 @@ interface ScannerInput {
   maxBytesPerFile: number;
 }
 
-export async function scanRelevantFiles(input: ScannerInput): Promise<ContextFile[]> {
+export async function scanRelevantFiles(
+  input: ScannerInput,
+): Promise<ContextFile[]> {
   const discovered: Array<{ path: string; score: number; size: number }> = [];
   const srcRoot = join(input.rootDir, "src");
 
@@ -20,7 +29,11 @@ export async function scanRelevantFiles(input: ScannerInput): Promise<ContextFil
     if (!hasAllowedExtension(path)) {
       return;
     }
-    if (path.includes("__tests__") || path.endsWith(".spec.ts") || path.endsWith(".test.ts")) {
+    if (
+      path.includes("__tests__") ||
+      path.endsWith(".spec.ts") ||
+      path.endsWith(".test.ts")
+    ) {
       return;
     }
 
@@ -76,7 +89,10 @@ export async function scanRelevantFiles(input: ScannerInput): Promise<ContextFil
   return output;
 }
 
-async function walk(dir: string, onFile: (path: string) => Promise<void>): Promise<void> {
+async function walk(
+  dir: string,
+  onFile: (path: string) => Promise<void>,
+): Promise<void> {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
@@ -87,7 +103,11 @@ async function walk(dir: string, onFile: (path: string) => Promise<void>): Promi
   for (const entry of entries) {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name === "dist" || entry.name.startsWith(".")) {
+      if (
+        entry.name === "node_modules" ||
+        entry.name === "dist" ||
+        entry.name.startsWith(".")
+      ) {
         continue;
       }
       await walk(abs, onFile);

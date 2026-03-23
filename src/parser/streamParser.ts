@@ -44,7 +44,8 @@ export class NdjsonStreamParser extends EventEmitter {
     } catch (err) {
       const event: NdjsonEvent = {
         type: "parse-error",
-        error: err instanceof Error ? err : new Error("Unknown JSON parse error"),
+        error:
+          err instanceof Error ? err : new Error("Unknown JSON parse error"),
         rawLine,
       };
       this.emit("event", event);

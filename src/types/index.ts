@@ -70,7 +70,10 @@ export interface NdjsonEndEvent {
   trailingBuffer?: string;
 }
 
-export type NdjsonEvent = NdjsonMessageEvent | NdjsonParseErrorEvent | NdjsonEndEvent;
+export type NdjsonEvent =
+  | NdjsonMessageEvent
+  | NdjsonParseErrorEvent
+  | NdjsonEndEvent;
 
 export interface LogLike {
   step(message: string): void;

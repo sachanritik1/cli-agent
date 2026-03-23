@@ -11,7 +11,9 @@ interface GenerateTestCommandInput {
   timeoutMs?: number;
 }
 
-export async function runGenerateTestCommand(input: GenerateTestCommandInput): Promise<void> {
+export async function runGenerateTestCommand(
+  input: GenerateTestCommandInput,
+): Promise<void> {
   const logger = new Logger(Boolean(input.verbose));
   const moduleName = normalizeModuleName(input.moduleName);
 

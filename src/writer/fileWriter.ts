@@ -10,8 +10,16 @@ interface FileWriterInput {
   logger: LogLike;
 }
 
-export async function writeGeneratedTests(input: FileWriterInput): Promise<void> {
-  const testsRoot = join(input.projectRoot, "src", "modules", input.moduleSlug, "__tests__");
+export async function writeGeneratedTests(
+  input: FileWriterInput,
+): Promise<void> {
+  const testsRoot = join(
+    input.projectRoot,
+    "src",
+    "modules",
+    input.moduleSlug,
+    "__tests__",
+  );
   await mkdir(testsRoot, { recursive: true });
 
   for (const item of input.payload.files) {
@@ -24,12 +32,17 @@ export async function writeGeneratedTests(input: FileWriterInput): Promise<void>
     }
 
     if (input.dryRun) {
-      input.logger.info(`dry-run write ${targetPath} (${item.content.length} bytes)`);
+      input.logger.info(
+        `dry-run write ${targetPath} (${item.content.length} bytes)`,
+      );
       continue;
     }
 
     await mkdir(targetDir, { recursive: true });
-    const tempPath = join(targetDir, `.${basename(targetPath)}.tmp-${Date.now()}`);
+    const tempPath = join(
+      targetDir,
+      `.${basename(targetPath)}.tmp-${Date.now()}`,
+    );
     await writeFile(tempPath, item.content, "utf8");
     await rename(tempPath, targetPath);
     input.logger.info(`wrote ${targetPath}`);

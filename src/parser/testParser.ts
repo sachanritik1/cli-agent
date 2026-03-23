@@ -1,12 +1,19 @@
 import type { GeneratedTestPayload } from "../types/index.js";
 
-export function parseGeneratedTests(rawMessages: unknown[], textFragments: string[]): GeneratedTestPayload {
+export function parseGeneratedTests(
+  rawMessages: unknown[],
+  textFragments: string[],
+): GeneratedTestPayload {
   for (const message of rawMessages) {
     if (isGeneratedPayload(message)) {
       return message;
     }
 
-    if (isObject(message) && isObject(message.result) && isGeneratedPayload(message.result)) {
+    if (
+      isObject(message) &&
+      isObject(message.result) &&
+      isGeneratedPayload(message.result)
+    ) {
       return message.result;
     }
   }
@@ -41,7 +48,11 @@ export function validateGeneratedPayload(payload: GeneratedTestPayload): void {
       throw new Error("Each generated file must contain a path");
     }
 
-    if (!file.content || typeof file.content !== "string" || file.content.trim().length === 0) {
+    if (
+      !file.content ||
+      typeof file.content !== "string" ||
+      file.content.trim().length === 0
+    ) {
       throw new Error(`Generated file ${file.path} has empty content`);
     }
   }

@@ -2,7 +2,12 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { NdjsonStreamParser } from "../parser/streamParser.js";
-import type { LogLike, ProcessSessionConfig, RunnerOutput, RunnerRequest } from "../types/index.js";
+import type {
+  LogLike,
+  ProcessSessionConfig,
+  RunnerOutput,
+  RunnerRequest,
+} from "../types/index.js";
 
 interface PendingRequest {
   id: string;
@@ -64,13 +69,20 @@ export async function runSessionRequest(
       session.queue = session.queue
         .then(async () => {
           clearIdleTimer(config.key);
-          const line = JSON.stringify({ type: "prompt", id: requestId, prompt: request.prompt }) + "\n";
+          const line =
+            JSON.stringify({
+              type: "prompt",
+              id: requestId,
+              prompt: request.prompt,
+            }) + "\n";
           await writeToProcess(session.process, line);
         })
         .catch((err) => {
           clearTimeout(timeout);
           session.pending.delete(requestId);
-          reject(err instanceof Error ? err : new Error("Failed to send request"));
+          reject(
+            err instanceof Error ? err : new Error("Failed to send request"),
+          );
         });
     });
   } finally {
@@ -84,9 +96,16 @@ export function disposeAllSessions(): void {
   }
 }
 
-async function ensureSession(config: ProcessSessionConfig, logger: LogLike): Promise<Session> {
+async function ensureSession(
+  config: ProcessSessionConfig,
+  logger: LogLike,
+): Promise<Session> {
   const existing = sessions.get(config.key);
-  if (existing && existing.process.exitCode === null && !existing.process.killed) {
+  if (
+    existing &&
+    existing.process.exitCode === null &&
+    !existing.process.killed
+  ) {
     return existing;
   }
 
@@ -133,7 +152,10 @@ async function ensureSession(config: ProcessSessionConfig, logger: LogLike): Pro
   });
 
   child.on("error", (err) => {
-    rejectAll(session, err instanceof Error ? err : new Error("Failed to start process"));
+    rejectAll(
+      session,
+      err instanceof Error ? err : new Error("Failed to start process"),
+    );
     disposeSession(config.key);
   });
 
@@ -141,7 +163,9 @@ async function ensureSession(config: ProcessSessionConfig, logger: LogLike): Pro
     if (session.pending.size > 0 || code !== 0) {
       rejectAll(
         session,
-        new Error(`${config.command} exited with code ${String(code)} signal ${String(signal)}`),
+        new Error(
+          `${config.command} exited with code ${String(code)} signal ${String(signal)}`,
+        ),
       );
     }
     disposeSession(config.key);
@@ -179,7 +203,10 @@ function handleMessage(session: Session, message: unknown): void {
     pending.output.textFragments.push(text);
   }
 
-  const done = message.done === true || message.type === "final" || message.event === "done";
+  const done =
+    message.done === true ||
+    message.type === "final" ||
+    message.event === "done";
   if (done) {
     clearTimeout(pending.timeout);
     pending.output.stderr = [...session.stderr];
@@ -233,7 +260,10 @@ function clearIdleTimer(key: string): void {
   clearTimeout(session.idleTimer);
 }
 
-async function writeToProcess(processRef: ChildProcessWithoutNullStreams, payload: string): Promise<void> {
+async function writeToProcess(
+  processRef: ChildProcessWithoutNullStreams,
+  payload: string,
+): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const ok = processRef.stdin.write(payload, (err) => {
       if (err) {

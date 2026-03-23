@@ -6,12 +6,18 @@ const program = new Command();
 
 program
   .name("generate-test")
-  .description("Generate tests from local specs and code context using Claude or Codex CLI")
+  .description(
+    "Generate tests from local specs and code context using Claude or Codex CLI",
+  )
   .argument("<module>", "Module name, for example: portfolio")
   .option("--model <model>", "Model runner: claude or codex", "claude")
   .option("--dry-run", "Preview file writes without writing to disk", false)
   .option("--verbose", "Enable verbose logs", false)
-  .option("--timeout-ms <timeoutMs>", "Request timeout in milliseconds", "120000")
+  .option(
+    "--timeout-ms <timeoutMs>",
+    "Request timeout in milliseconds",
+    "120000",
+  )
   .action(async (moduleName: string, options: Record<string, unknown>) => {
     try {
       await runGenerateTestCommand({
@@ -20,7 +26,8 @@ program
         dryRun: Boolean(options.dryRun),
         verbose: Boolean(options.verbose),
         timeoutMs:
-          typeof options.timeoutMs === "string" && Number.isFinite(Number(options.timeoutMs))
+          typeof options.timeoutMs === "string" &&
+          Number.isFinite(Number(options.timeoutMs))
             ? Number(options.timeoutMs)
             : undefined,
       });

@@ -1,7 +1,10 @@
 import { loadContext } from "../context/loader.js";
 import { runClaude } from "../llm/claudeRunner.js";
 import { runCodex } from "../llm/codexRunner.js";
-import { parseGeneratedTests, validateGeneratedPayload } from "../parser/testParser.js";
+import {
+  parseGeneratedTests,
+  validateGeneratedPayload,
+} from "../parser/testParser.js";
 import type { GenerateTestOptions, LogLike } from "../types/index.js";
 import { writeGeneratedTests } from "../writer/fileWriter.js";
 
@@ -38,7 +41,10 @@ export async function generateTests(input: GenerateTestsInput): Promise<void> {
         });
 
   input.logger.step("parsing and validating response");
-  const payload = parseGeneratedTests(runnerOutput.rawMessages, runnerOutput.textFragments);
+  const payload = parseGeneratedTests(
+    runnerOutput.rawMessages,
+    runnerOutput.textFragments,
+  );
   validateGeneratedPayload(payload);
 
   input.logger.step("writing test files");
@@ -73,7 +79,7 @@ function buildPrompt(context: Awaited<ReturnType<typeof loadContext>>): string {
     "RULES:",
     "1) No hallucination. Do not invent APIs not present in source or spec.",
     "2) Output STRICT JSON only.",
-    "3) Output schema exactly: {\"files\":[{\"path\":\"string\",\"content\":\"string\"}]}",
+    '3) Output schema exactly: {"files":[{"path":"string","content":"string"}]}',
     "4) Include only test files.",
     `5) ${frameworkHint}`,
     "SPEC:",
