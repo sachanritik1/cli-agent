@@ -23,6 +23,7 @@ export async function runGenerateTestCommand(
     dryRun: Boolean(input.dryRun),
     verbose: Boolean(input.verbose),
     timeoutMs: input.timeoutMs ?? 120_000,
+    authStrategy: "existing-user-subscription",
   };
 
   logger.step("loading context");

@@ -1,6 +1,7 @@
 import { loadContext } from "../context/loader.js";
 import { runClaude } from "../llm/claudeRunner.js";
 import { runCodex } from "../llm/codexRunner.js";
+import { verifyEntitlement } from "./entitlementService.js";
 import {
   parseGeneratedTests,
   validateGeneratedPayload,
@@ -16,6 +17,29 @@ interface GenerateTestsInput {
 }
 
 export async function generateTests(input: GenerateTestsInput): Promise<void> {
+  input.logger.step("verifying existing user subscription access");
+  const entitlement = await verifyEntitlement({
+    model: input.options.model,
+    logger: input.logger,
+  });
+
+  if (!entitlement.allowed) {
+    throw new Error(
+      entitlement.reason ??
+        "Access denied: unable to verify existing subscription entitlement.",
+    );
+  }
+
+  if (entitlement.account) {
+    input.logger.info(
+      `entitlement verified via ${entitlement.account.provider}${
+        entitlement.account.subscriptionType
+          ? ` (${entitlement.account.subscriptionType})`
+          : ""
+      }`,
+    );
+  }
+
   const context = await loadContext({
     projectRoot: input.projectRoot,
     moduleName: input.moduleName,

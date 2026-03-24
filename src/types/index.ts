@@ -5,6 +5,17 @@ export interface GenerateTestOptions {
   dryRun: boolean;
   verbose: boolean;
   timeoutMs: number;
+  authStrategy: "existing-user-subscription";
+}
+
+export interface EntitlementResult {
+  allowed: boolean;
+  reason?: string;
+  account?: {
+    provider: "claude" | "codex";
+    email?: string;
+    subscriptionType?: string;
+  };
 }
 
 export interface ContextFile {
