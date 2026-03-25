@@ -1,5 +1,125 @@
 export type ModelName = "claude" | "codex";
 
+export type PermissionPolicy = "ask" | "auto-safe" | "deny";
+
+export type AgentLoopState =
+  | "planning"
+  | "executing"
+  | "analyzing"
+  | "deciding"
+  | "done";
+
+export type AgentStopReason =
+  | "success"
+  | "max-iterations"
+  | "permission-denied"
+  | "repeated-failure"
+  | "error";
+
+export type AgentActionType =
+  | "model-run"
+  | "file-write"
+  | "shell-exec"
+  | "search-web";
+
+export type FailureCategory =
+  | "syntax"
+  | "assertion"
+  | "runtime"
+  | "missing"
+  | "environment"
+  | "timeout"
+  | "unknown";
+
+export interface AgentOptions {
+  objective: string;
+  moduleName: string;
+  model: ModelName;
+  dryRun: boolean;
+  verbose: boolean;
+  timeoutMs: number;
+  maxIterations: number;
+  permissionPolicy: PermissionPolicy;
+  testCommand?: string;
+  resumeRunId?: string;
+  enableWebSearch: boolean;
+  artifactsDir: string;
+  rollbackOnAbort: boolean;
+  authStrategy: "existing-user-subscription";
+}
+
+export interface AgentActionProposal {
+  type: AgentActionType;
+  detail: string;
+}
+
+export interface AgentPermissionDecision {
+  approved: boolean;
+  reason?: string;
+}
+
+export interface AgentIterationRecord {
+  iteration: number;
+  state: AgentLoopState;
+  action: AgentActionProposal;
+  startedAt: string;
+  completedAt?: string;
+  success?: boolean;
+  notes?: string;
+}
+
+export interface AgentRunSummary {
+  runId: string;
+  stopReason: AgentStopReason;
+  objective: string;
+  iterations: AgentIterationRecord[];
+  startedAt: string;
+  completedAt: string;
+}
+
+export interface AgentLoopContext {
+  previousFailures: FailureInfo[];
+  previousAttemptSummaries: string[];
+  latestTestResult?: TestRunResult;
+}
+
+export interface FailureInfo {
+  category: FailureCategory;
+  message: string;
+  file?: string;
+  line?: number;
+  suggestion?: string;
+  fingerprint: string;
+}
+
+export interface TestRunResult {
+  command: string;
+  exitCode: number;
+  passed: boolean;
+  durationMs: number;
+  stdout: string;
+  stderr: string;
+  timedOut: boolean;
+  failures: FailureInfo[];
+}
+
+export interface TelemetryEvent {
+  timestamp: string;
+  runId: string;
+  iteration?: number;
+  type:
+    | "run-start"
+    | "action-proposed"
+    | "permission-decision"
+    | "model-output"
+    | "test-result"
+    | "failure-classified"
+    | "checkpoint-saved"
+    | "rollback-applied"
+    | "run-stop";
+  data: Record<string, unknown>;
+}
+
 export interface GenerateTestOptions {
   model: ModelName;
   dryRun: boolean;
@@ -42,6 +162,17 @@ export interface GeneratedTestPayload {
   files: GeneratedFile[];
 }
 
+export interface FileCheckpointEntry {
+  path: string;
+  existed: boolean;
+  previousContent?: string;
+}
+
+export interface FileWriteResult {
+  writtenPaths: string[];
+  checkpointEntries: FileCheckpointEntry[];
+}
+
 export interface RunnerRequest {
   requestId: string;
   prompt: string;
@@ -53,6 +184,17 @@ export interface RunnerOutput {
   rawMessages: unknown[];
   textFragments: string[];
   stderr: string[];
+}
+
+export interface SessionCheckpoint {
+  runId: string;
+  moduleName: string;
+  objective: string;
+  latestIteration: number;
+  iterations: AgentIterationRecord[];
+  stopReason?: AgentStopReason;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ProcessSessionConfig {

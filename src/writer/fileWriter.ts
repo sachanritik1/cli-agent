@@ -1,6 +1,11 @@
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, normalize } from "node:path";
-import type { GeneratedTestPayload, LogLike } from "../types/index.js";
+import type {
+  FileCheckpointEntry,
+  FileWriteResult,
+  GeneratedTestPayload,
+  LogLike,
+} from "../types/index.js";
 
 interface FileWriterInput {
   projectRoot: string;
@@ -12,7 +17,7 @@ interface FileWriterInput {
 
 export async function writeGeneratedTests(
   input: FileWriterInput,
-): Promise<void> {
+): Promise<FileWriteResult> {
   const testsRoot = join(
     input.projectRoot,
     "src",
@@ -21,6 +26,9 @@ export async function writeGeneratedTests(
     "__tests__",
   );
   await mkdir(testsRoot, { recursive: true });
+
+  const checkpointEntries: FileCheckpointEntry[] = [];
+  const writtenPaths: string[] = [];
 
   for (const item of input.payload.files) {
     const safeRelative = sanitizeRelativePath(item.path);
@@ -38,6 +46,8 @@ export async function writeGeneratedTests(
       continue;
     }
 
+    checkpointEntries.push(await snapshotFile(targetPath));
+
     await mkdir(targetDir, { recursive: true });
     const tempPath = join(
       targetDir,
@@ -45,7 +55,46 @@ export async function writeGeneratedTests(
     );
     await writeFile(tempPath, item.content, "utf8");
     await rename(tempPath, targetPath);
+    writtenPaths.push(targetPath);
     input.logger.info(`wrote ${targetPath}`);
+  }
+
+  return {
+    writtenPaths,
+    checkpointEntries,
+  };
+}
+
+export async function rollbackGeneratedTests(
+  entries: FileCheckpointEntry[],
+  logger: LogLike,
+): Promise<void> {
+  for (const entry of entries) {
+    if (!entry.existed) {
+      await rm(entry.path, { force: true });
+      logger.info(`rollback removed ${entry.path}`);
+      continue;
+    }
+
+    await mkdir(dirname(entry.path), { recursive: true });
+    await writeFile(entry.path, entry.previousContent ?? "", "utf8");
+    logger.info(`rollback restored ${entry.path}`);
+  }
+}
+
+async function snapshotFile(path: string): Promise<FileCheckpointEntry> {
+  try {
+    const previousContent = await readFile(path, "utf8");
+    return {
+      path,
+      existed: true,
+      previousContent,
+    };
+  } catch {
+    return {
+      path,
+      existed: false,
+    };
   }
 }
 

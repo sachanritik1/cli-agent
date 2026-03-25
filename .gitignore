@@ -21,6 +21,9 @@ pnpm-debug.log*
 coverage/
 .nyc_output/
 
+# Local agent runtime artifacts
+.cli-agent/
+
 # macOS / editor files
 .DS_Store
 .vscode/

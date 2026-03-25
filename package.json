@@ -5,6 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.10.0",
   "bin": {
+    "cli-agent": "./dist/cli.js",
     "generate-test": "./dist/cli.js"
   },
   "scripts": {

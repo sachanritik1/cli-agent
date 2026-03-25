@@ -1,7 +1,11 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { LogLike, RunnerOutput } from "../types/index.js";
-import { checkCliInstalled, writeAllToStdin } from "../utils/process.js";
+import {
+  checkCliInstalled,
+  resolveCliCommand,
+  writeAllToStdin,
+} from "../utils/process.js";
 
 interface RunCodexInput {
   projectRoot: string;
@@ -34,7 +38,7 @@ async function runCodexExec(input: RunCodexInput): Promise<RunnerOutput> {
   };
 
   const child = spawn(
-    "codex",
+    resolveCliCommand("codex"),
     [
       "exec",
       "--json",
@@ -47,7 +51,7 @@ async function runCodexExec(input: RunCodexInput): Promise<RunnerOutput> {
     {
       cwd: input.projectRoot,
       stdio: ["pipe", "pipe", "pipe"],
-      shell: false,
+      shell: process.platform === "win32",
       env: { ...process.env },
     },
   );

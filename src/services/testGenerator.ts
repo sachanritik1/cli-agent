@@ -1,12 +1,16 @@
 import { loadContext } from "../context/loader.js";
-import { runClaude } from "../llm/claudeRunner.js";
-import { runCodex } from "../llm/codexRunner.js";
+import { runModelTurn } from "../llm/llmCoordinator.js";
 import { verifyEntitlement } from "./entitlementService.js";
 import {
   parseGeneratedTests,
   validateGeneratedPayload,
 } from "../parser/testParser.js";
-import type { GenerateTestOptions, LogLike } from "../types/index.js";
+import type {
+  AgentLoopContext,
+  FileWriteResult,
+  GenerateTestOptions,
+  LogLike,
+} from "../types/index.js";
 import { writeGeneratedTests } from "../writer/fileWriter.js";
 
 interface GenerateTestsInput {
@@ -14,9 +18,13 @@ interface GenerateTestsInput {
   moduleName: string;
   options: GenerateTestOptions;
   logger: LogLike;
+  objective?: string;
+  loopContext?: AgentLoopContext;
 }
 
-export async function generateTests(input: GenerateTestsInput): Promise<void> {
+export async function generateTests(
+  input: GenerateTestsInput,
+): Promise<FileWriteResult> {
   input.logger.step("verifying existing user subscription access");
   const entitlement = await verifyEntitlement({
     model: input.options.model,
@@ -46,23 +54,28 @@ export async function generateTests(input: GenerateTestsInput): Promise<void> {
     logger: input.logger,
   });
 
-  const prompt = buildPrompt(context);
+  const prompt = buildPrompt(context, input.objective, input.loopContext);
   input.logger.step("streaming response from CLI runner");
 
-  const runnerOutput =
-    input.options.model === "claude"
-      ? await runClaude({
-          projectRoot: input.projectRoot,
-          prompt,
-          timeoutMs: input.options.timeoutMs,
-          logger: input.logger,
-        })
-      : await runCodex({
-          projectRoot: input.projectRoot,
-          prompt,
-          timeoutMs: input.options.timeoutMs,
-          logger: input.logger,
-        });
+  const runnerOutput = await runModelTurn({
+    projectRoot: input.projectRoot,
+    options: {
+      ...input.options,
+      objective: input.objective ?? "Generate tests",
+      moduleName: input.moduleName,
+      maxIterations: 1,
+      permissionPolicy: "ask",
+      enableWebSearch: false,
+      artifactsDir: "",
+      rollbackOnAbort: false,
+    },
+    logger: input.logger,
+    basePrompt: prompt,
+    loopContext: input.loopContext ?? {
+      previousFailures: [],
+      previousAttemptSummaries: [],
+    },
+  });
 
   input.logger.step("parsing and validating response");
   const payload = parseGeneratedTests(
@@ -72,7 +85,7 @@ export async function generateTests(input: GenerateTestsInput): Promise<void> {
   validateGeneratedPayload(payload);
 
   input.logger.step("writing test files");
-  await writeGeneratedTests({
+  return writeGeneratedTests({
     projectRoot: input.projectRoot,
     moduleSlug: context.moduleSlug,
     payload,
@@ -81,7 +94,11 @@ export async function generateTests(input: GenerateTestsInput): Promise<void> {
   });
 }
 
-function buildPrompt(context: Awaited<ReturnType<typeof loadContext>>): string {
+function buildPrompt(
+  context: Awaited<ReturnType<typeof loadContext>>,
+  objective?: string,
+  loopContext?: AgentLoopContext,
+): string {
   const specSection = context.specFiles
     .map((f) => `FILE: ${f.path}\n${f.content}`)
     .join("\n\n---\n\n");
@@ -97,9 +114,16 @@ function buildPrompt(context: Awaited<ReturnType<typeof loadContext>>): string {
       ? "Use the dominant style from source code and default to Jest conventions."
       : `Target ${context.testFramework} style.`;
 
+  const failureHints = (loopContext?.previousFailures ?? [])
+    .slice(0, 5)
+    .map((f, index) => {
+      return `${index + 1}) [${f.category}] ${f.message}${f.file ? ` @ ${f.file}${f.line ? `:${f.line}` : ""}` : ""}`;
+    })
+    .join("\n");
+
   return [
     "ROLE: Senior QA engineer.",
-    "TASK: Generate production-grade tests strictly from provided spec/guidelines/code context.",
+    `TASK: ${objective ?? "Generate production-grade tests strictly from provided spec/guidelines/code context."}`,
     "RULES:",
     "1) No hallucination. Do not invent APIs not present in source or spec.",
     "2) Output STRICT JSON only.",
@@ -112,5 +136,7 @@ function buildPrompt(context: Awaited<ReturnType<typeof loadContext>>): string {
     guidelineSection,
     "CODE SNIPPETS:",
     sourceSection,
+    failureHints ? "LATEST FAILURES:" : "",
+    failureHints,
   ].join("\n\n");
 }

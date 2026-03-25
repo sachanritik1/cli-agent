@@ -4,7 +4,7 @@ export class Logger implements LogLike {
   constructor(private readonly verbose: boolean) {}
 
   step(message: string): void {
-    console.log(`[generate-test] ${message}`);
+    console.log(`[cli-agent] ${message}`);
   }
 
   info(message: string): void {
